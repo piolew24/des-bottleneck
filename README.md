@@ -2,7 +2,7 @@
 ### Webowe Narzędzie do Wizualnego Modelowania Procesów i Dynamicznej Detekcji Wąskich Gardeł
 
 > **Projekt zrealizowany w ramach pracy inżynierskiej**  
-> **Kierunek:** Informatyczne Systemy Automatyki (Specjalność: Przemysł 4.0)  
+> **Kierunek:** Informatyczne Systemy Automatyki (Specjalność: IPS)  
 > **Stos technologiczny:** Java 21 LTS • Spring Boot 3 • React 18 • TypeScript • React Flow • Tailwind CSS • Recharts
 
 ---
@@ -20,13 +20,13 @@ Aplikacja została zaprojektowana w **akademickim stylu inżynierskim** (wzorowa
 ## ✨ Kluczowe Funkcjonalności
 
 ### 1. Dwa Komplementarne Tryby Badań
-* **Tryb Badawczy (Krokowy / FEL Live Replay)**:
+* **Tryb Badawczy (Krokowy)**:
   * Rejestracja i odtwarzanie pełnego śladu zdarzeń z kolejki zdarzeń przyszłych (*Future Event List – FEL*).
   * Panel aparatury laboratoryjnej: *Play / Pauza*, krok w przód ($\Delta k = +1$), krok w tył ($\Delta k = -1$), reset do stanu początkowego ($t_0 = 0.000\text{ s}$).
   * Oś czasu (scrubber) z precyzyjnym zegarem czasu ciągłego $t_{\text{sim}}$ w milisekundach.
   * Mnożniki taktowania zegara odtwarzacza ($0.5\times, 1.0\times, 2.0\times, 5.0\times$).
   * Pasek informacyjny zdarzeń FEL z dynamicznym podświetleniem aktywnego wierzchołka $v_i \in V$, krawędzi transferowej $e_{ij} \in E$ oraz alertów blokowania BAS.
-* **Tryb Analityczny (Wsadowy Monte Carlo)**:
+* **Tryb Analityczny (Wsadowy)**:
   * Błyskawiczna symulacja długich horyzontów czasowych ($T_{\text{sim}} \ge 10\,000\text{ s}$) z wydajnością silnika przekraczającą **$200\,000$ zdarzeń/s**.
   * Wyznaczanie zagregowanych charakterystyk stochastycznych (przepustowość $\lambda_{\text{out}}$, Lead Time $\overline{W}$, czasy oczekiwania $\overline{W}_q$, utylizacja $\rho$).
 
@@ -42,12 +42,10 @@ Aplikacja została zaprojektowana w **akademickim stylu inżynierskim** (wzorowa
   $$L_{\text{teor}} = \lambda_{\text{out}} \cdot \overline{W}$$
 * Obliczenie błędu względnego $\epsilon_{\text{Little}} = \frac{|L_{\text{emp}} - L_{\text{teor}}|}{L_{\text{teor}}} \times 100\%$ (potwierdzona wysoka zbieżność bilansu przepływu dla układów w stanie ustalonym).
 
-### 4. Narzędzia do Publikacji i Redakcji Pracy Dyplomowej
-* **Generator Tabeli LaTeX**: jednym kliknięciem generuje gotowy, poprawny kod środowiska `\begin{table} \begin{tabular} ... \end{tabular} \end{table}` z wynikami symulacji, gotowy do wklejenia w Overleaf.
+### 4. Narzędzia do Publikacji Wyników
+* **Generator Tabeli LaTeX**: jednym kliknięciem generuje gotowy, poprawny kod środowiska `\begin{table} \begin{tabular} ... \end{tabular} \end{table}` z wynikami symulacji.
 * **Eksport Śladu Zdarzeń do CSV**: natychmiastowe pobranie historii symulacji krokowej do pliku `.csv` (krok, czas ciągły, typ zdarzenia FEL, węzeł, stan jednostek) do dalszej analizy w Pythonie (Pandas, SciPy), R lub MATLABie.
-* **Dwa Motywy Wizualne**:
-  * **Motyw Publikacja / Rzutnik (Jasny / Paper Lab)** — stylizowany na papier wydruku pracy inżynierskiej i artykułów IEEE (wysoki kontrast, idealny na rzutnik podczas seminarium i do zrzutów ekranu do pracy).
-  * **Motyw Stacja Robocza (Grafit / Lab Dark)** — techniczny, stonowany styl stacji roboczej CAD/Simulink.
+* **Motyw (Jasny / Paper Lab)** — stylizowany na papier wydruku pracy inżynierskiej i artykułów IEEE (wysoki kontrast, idealny na rzutnik podczas seminarium i do zrzutów ekranu do pracy).
 
 ### 5. Interaktywny Schemat Blokowy (Węzły Inżynierskie)
 * **Stanowisko ($S_i$ / $M_i$)**: $c$ kanałów równoległych ($M/M/c$), notacja rozkładu czasu $T_s$, stany operacyjne na żywo (`RUN`, `BLOCKED [BAS]`, `STARVED`, `IDLE`), wskaźnik utylizacji $\rho_i$.
