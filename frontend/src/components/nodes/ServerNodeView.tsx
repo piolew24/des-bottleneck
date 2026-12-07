@@ -46,7 +46,8 @@ export const ServerNodeView: React.FC<NodeProps> = ({ id, data, selected }) => {
     if (dist.type === 'EXPONENTIAL') return `Exp(λ=${(1 / (dist.mean || 1)).toFixed(2)}, μ=${dist.mean}s)`;
     if (dist.type === 'ERLANG') return `Erlang(k=${dist.shape ?? 2}, T=${dist.mean ?? 2.0}s)`;
     if (dist.type === 'NORMAL') return `N(μ=${dist.mean}, σ=${dist.stdDev ?? 0.2})`;
-    if (dist.type === 'TRIANGULAR') return `Triang(${dist.min}-${dist.max})`;
+    if (dist.type === 'TRIANGULAR') return `Triang(${dist.min ?? 1}-${dist.max ?? 3.5})`;
+    if (dist.type === 'UNIFORM') return `U(${dist.min ?? 1}, ${dist.max ?? 3})`;
     return `${dist.type}`;
   };
 

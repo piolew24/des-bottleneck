@@ -21,6 +21,9 @@ export const NodeInspector: React.FC = () => {
         ...dist,
         type,
         ...(type === 'ERLANG' ? { shape: dist.shape ?? 2, mean: dist.mean ?? dist.value ?? 2.0 } : {}),
+        ...(type === 'NORMAL' ? { mean: dist.mean ?? dist.value ?? 2.0, stdDev: dist.stdDev ?? 0.3 } : {}),
+        ...(type === 'TRIANGULAR' ? { min: dist.min ?? 1.0, mode: dist.mode ?? 2.0, max: dist.max ?? 3.5 } : {}),
+        ...(type === 'UNIFORM' ? { min: dist.min ?? 1.0, max: dist.max ?? 3.0 } : {}),
       },
     });
   };
@@ -421,8 +424,13 @@ export const NodeInspector: React.FC = () => {
                     type="number"
                     value={dist.min ?? 1.0}
                     onChange={(e) => handleParamChange('min', e.target.value)}
-                    className="w-full p-1.5 rounded border font-mono text-xs"
+                    className={`w-full p-1.5 rounded border font-mono text-xs focus:outline-none transition ${
+                      isLight
+                        ? 'bg-white border-slate-300 text-slate-900 focus:border-blue-600'
+                        : 'bg-slate-800 border-slate-700 text-slate-100 focus:border-blue-500'
+                    }`}
                     step={0.1}
+                    min={0}
                   />
                 </div>
                 <div>
@@ -431,8 +439,13 @@ export const NodeInspector: React.FC = () => {
                     type="number"
                     value={dist.mode ?? 2.0}
                     onChange={(e) => handleParamChange('mode', e.target.value)}
-                    className="w-full p-1.5 rounded border font-mono text-xs"
+                    className={`w-full p-1.5 rounded border font-mono text-xs focus:outline-none transition ${
+                      isLight
+                        ? 'bg-white border-slate-300 text-slate-900 focus:border-blue-600'
+                        : 'bg-slate-800 border-slate-700 text-slate-100 focus:border-blue-500'
+                    }`}
                     step={0.1}
+                    min={0}
                   />
                 </div>
                 <div>
@@ -441,10 +454,57 @@ export const NodeInspector: React.FC = () => {
                     type="number"
                     value={dist.max ?? 3.5}
                     onChange={(e) => handleParamChange('max', e.target.value)}
-                    className="w-full p-1.5 rounded border font-mono text-xs"
+                    className={`w-full p-1.5 rounded border font-mono text-xs focus:outline-none transition ${
+                      isLight
+                        ? 'bg-white border-slate-300 text-slate-900 focus:border-blue-600'
+                        : 'bg-slate-800 border-slate-700 text-slate-100 focus:border-blue-500'
+                    }`}
                     step={0.1}
+                    min={0.05}
                   />
                 </div>
+              </div>
+            )}
+
+            {dist.type === 'UNIFORM' && (
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-slate-500 block mb-1 font-mono text-[11px]">Min a (s):</label>
+                    <input
+                      type="number"
+                      value={dist.min ?? 1.0}
+                      onChange={(e) => handleParamChange('min', e.target.value)}
+                      className={`w-full p-2 rounded border font-mono text-xs focus:outline-none transition ${
+                        isLight
+                          ? 'bg-white border-slate-300 text-slate-900 focus:border-blue-600'
+                          : 'bg-slate-800 border-slate-700 text-slate-100 focus:border-blue-500'
+                      }`}
+                      step={0.1}
+                      min={0}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-500 block mb-1 font-mono text-[11px]">Max b (s):</label>
+                    <input
+                      type="number"
+                      value={dist.max ?? 3.0}
+                      onChange={(e) => handleParamChange('max', e.target.value)}
+                      className={`w-full p-2 rounded border font-mono text-xs focus:outline-none transition ${
+                        isLight
+                          ? 'bg-white border-slate-300 text-slate-900 focus:border-blue-600'
+                          : 'bg-slate-800 border-slate-700 text-slate-100 focus:border-blue-500'
+                      }`}
+                      step={0.1}
+                      min={0.05}
+                    />
+                  </div>
+                </div>
+                {((dist.min ?? 1.0) < 0 || (dist.max ?? 3.0) <= (dist.min ?? 1.0)) && (
+                  <p className="text-[10px] font-mono text-rose-600 dark:text-rose-400">
+                    Wymagane: 0 ≤ a &lt; b (inaczej symulacja zgłosi błąd parametrów).
+                  </p>
+                )}
               </div>
             )}
           </div>
