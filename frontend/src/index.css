@@ -1,0 +1,140 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-academic: #f8fafc;
+    --paper-academic: #ffffff;
+    --border-academic: #cbd5e1;
+    --text-academic: #0f172a;
+    --text-muted-academic: #475569;
+    --primary-academic: #1e3a8a; /* Primary dark blue */
+    --accent-academic: #047857;  /* Accent green */
+  }
+
+  body {
+    font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    letter-spacing: -0.011em;
+  }
+
+  /* Monospace font */
+  .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .font-math {
+    font-family: 'Newsreader', 'Times New Roman', serif;
+    font-style: italic;
+  }
+}
+
+/* React Flow custom styles */
+.react-flow__handle {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  transition: scale 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.react-flow__handle::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 9999px;
+}
+
+.academic-light .react-flow__handle {
+  background: #334155;
+  border: 1.5px solid #ffffff;
+}
+
+.academic-dark .react-flow__handle {
+  background: #94a3b8;
+  border: 1.5px solid #0f172a;
+}
+
+.react-flow__handle.connectionindicator:hover {
+  scale: 1.3;
+  background: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
+}
+
+.react-flow__handle.clickconnecting {
+  pointer-events: all;
+  scale: 1.35;
+  background: #2563eb;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.4);
+}
+
+.is-click-connecting .react-flow__handle.connectionindicator:not(.clickconnecting) {
+  scale: 1.2;
+  background: #10b981;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.35);
+}
+
+.academic-light .react-flow__edge-path {
+  stroke: #475569;
+  stroke-width: 1.8;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease;
+}
+
+.academic-dark .react-flow__edge-path {
+  stroke: #64748b;
+  stroke-width: 1.8;
+  transition: stroke 0.15s ease, stroke-width 0.15s ease;
+}
+
+.react-flow__edge {
+  cursor: pointer;
+}
+
+.react-flow__edge:hover .react-flow__edge-path {
+  stroke: #2563eb;
+  stroke-width: 2.8;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: #1e40af;
+  stroke-width: 2.8;
+}
+
+/* Bottleneck node highlight */
+@keyframes academic-critical-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.4);
+    border-color: #b91c1c;
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.15);
+    border-color: #dc2626;
+  }
+}
+
+.academic-bottleneck-marker {
+  animation: academic-critical-pulse 2s infinite ease-in-out;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.academic-light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+.academic-dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 3px;
+}

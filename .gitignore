@@ -1,0 +1,61 @@
+# Documentation
+docs/
+
+# AI Assistants, Agent Artifacts & Prompts
+.gemini/
+.claude/
+.cursor/
+.copilot/
+.agent/
+.ai/
+.antigravity/
+.system_generated/
+brain/
+scratch/
+*.prompt
+*.prompt.md
+
+# Java & Maven
+backend/target/
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Frontend & Node
+frontend/node_modules/
+node_modules/
+frontend/dist/
+dist/
+frontend/dist-ssr/
+frontend/.vite/
+.vite/
+*.local
+
+# IDEs & Editors
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# OS Temporary Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
