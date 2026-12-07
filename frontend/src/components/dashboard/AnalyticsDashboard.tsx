@@ -21,13 +21,14 @@ import {
   Copy,
   Check,
   Code2,
+  Download,
   Table as TableIcon,
   Scale,
 } from 'lucide-react';
 import { useSimulation } from '../../context/SimulationContext';
 
 export const AnalyticsDashboard: React.FC = () => {
-  const { simulationResult, academicTheme, generateLatexTable, nodes } = useSimulation();
+  const { simulationResult, academicTheme, generateLatexTable, exportResultsJson, nodes } = useSimulation();
   const [isExpanded, setIsExpanded] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<'metrics' | 'roser' | 'latex'>('metrics');
   const [copiedLatex, setCopiedLatex] = useState<boolean>(false);
@@ -183,7 +184,7 @@ export const AnalyticsDashboard: React.FC = () => {
                 }`}
               >
                 <Code2 size={13} />
-                <span>3. Eksport do tabeli LaTeX</span>
+                <span>3. Eksport wyników (LaTeX / JSON)</span>
               </button>
             </div>
 
@@ -442,28 +443,44 @@ export const AnalyticsDashboard: React.FC = () => {
                   </p>
                 </div>
 
-                <button
-                  onClick={handleCopyLatex}
-                  className={`px-3 py-1.5 rounded border text-xs font-bold flex items-center space-x-1.5 transition ${
-                    copiedLatex
-                      ? 'bg-emerald-700 text-white border-emerald-800'
-                      : isLight
-                      ? 'bg-blue-800 text-white border-blue-900 hover:bg-blue-900'
-                      : 'bg-blue-700 text-white border-blue-600 hover:bg-blue-600'
-                  }`}
-                >
-                  {copiedLatex ? (
-                    <>
-                      <Check size={14} />
-                      <span>Skopiowano do schowka!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      <span>Kopiuj kod LaTeX</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={exportResultsJson}
+                    className={`px-3 py-1.5 rounded border text-xs font-bold flex items-center space-x-1.5 transition ${
+                      isLight
+                        ? 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'
+                        : 'bg-slate-800 text-slate-100 border-slate-700 hover:bg-slate-700'
+                    }`}
+                    title="Pobierz pełne wyniki symulacji i parametry eksperymentu w formacie JSON"
+                  >
+                    <Download size={14} className={isLight ? 'text-emerald-700' : 'text-emerald-400'} />
+                    <span>Pobierz JSON</span>
+                  </button>
+
+                  <button
+                    onClick={handleCopyLatex}
+                    className={`px-3 py-1.5 rounded border text-xs font-bold flex items-center space-x-1.5 transition ${
+                      copiedLatex
+                        ? 'bg-emerald-700 text-white border-emerald-800'
+                        : isLight
+                        ? 'bg-blue-800 text-white border-blue-900 hover:bg-blue-900'
+                        : 'bg-blue-700 text-white border-blue-600 hover:bg-blue-600'
+                    }`}
+                  >
+                    {copiedLatex ? (
+                      <>
+                        <Check size={14} />
+                        <span>Skopiowano do schowka!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={14} />
+                        <span>Kopiuj kod LaTeX</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               <textarea

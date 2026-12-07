@@ -51,7 +51,10 @@ interface SimulationContextType {
   renameSchema: (preset: PresetName, newName: string) => void;
   loadPreset: (preset: PresetName) => void;
   createNewSchema: () => void;
+  exportModelJson: () => void;
+  importModelJson: (file: File) => Promise<void>;
   generateLatexTable: () => string;
+  exportResultsJson: () => void;
   exportTraceCsv: () => void;
 
   // Interactive / Step mode
@@ -202,6 +205,77 @@ interface SavedSchema {
   nodes: Node<ProcessNodeData>[];
   edges: Edge[];
 }
+
+const buildProcessModelExport = (
+  nds: Node<ProcessNodeData>[],
+  eds: Edge[],
+  name = 'Symulowany Proces'
+): ProcessModelExport => ({
+  id: 'process-model-' + Date.now(),
+  name,
+  nodes: nds.map((n) => ({
+    id: n.id,
+    type: n.data.nodeType.toUpperCase(),
+    name: n.data.label,
+    position: n.position,
+    parameters: n.data.parameters as Record<string, unknown>,
+  })),
+  edges: eds.map((e) => ({
+    id: e.id,
+    source: e.source,
+    target: e.target,
+    probability: 1.0,
+  })),
+});
+
+const downloadJsonFile = (filename: string, data: unknown) => {
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+const VALID_NODE_TYPES: ReadonlySet<NodeType> = new Set(['source', 'queue', 'server', 'router', 'sink']);
+
+const NODE_SYMBOL_PREFIX: Record<NodeType, string> = {
+  source: 'Src',
+  queue: 'Q',
+  server: 'S',
+  router: 'R',
+  sink: 'Snk',
+};
+
+const normalizeImportedParameters = (rawParams: unknown): NodeParameters => {
+  if (!rawParams || typeof rawParams !== 'object') {
+    return {};
+  }
+  const params = { ...(rawParams as Record<string, unknown>) } as NodeParameters;
+  if (params.distribution && typeof params.distribution === 'object') {
+    const dist = { ...(params.distribution as unknown as Record<string, unknown>) };
+    const distType = String(dist.type ?? 'EXPONENTIAL').toUpperCase();
+    if (distType === 'EXPONENTIAL' && dist.mean == null) {
+      const rateVal = dist.rate ?? dist.lambda;
+      if (typeof rateVal === 'number' && Number.isFinite(rateVal) && rateVal > 0) {
+        dist.mean = Number((1 / rateVal).toFixed(6));
+      }
+    }
+    params.distribution = {
+      ...dist,
+      type: distType as NodeParameters['distribution'] extends infer D
+        ? D extends { type: infer T }
+          ? T
+          : never
+        : never,
+    } as NodeParameters['distribution'];
+  }
+  return params;
+};
 
 const sanitizeSchemaForSave = (
   nds: Node<ProcessNodeData>[],
@@ -383,23 +457,7 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         maxTime: number;
         seed: number | null;
       } = {
-        model: {
-          id: 'process-model-' + Date.now(),
-          name: 'Symulowany Proces',
-          nodes: nodes.map((n) => ({
-            id: n.id,
-            type: n.data.nodeType.toUpperCase(),
-            name: n.data.label,
-            position: n.position,
-            parameters: n.data.parameters as Record<string, unknown>,
-          })),
-          edges: edges.map((e) => ({
-            id: e.id,
-            source: e.source,
-            target: e.target,
-            probability: 1.0,
-          })),
-        },
+        model: buildProcessModelExport(nodes, edges),
         maxTime: Math.max(20, Math.min(horizonTime, 2000)),
         seed: seed,
       };
@@ -674,23 +732,7 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         maxTime: number;
         seed: number | null;
       } = {
-        model: {
-          id: 'process-model-' + Date.now(),
-          name: 'Symulowany Proces',
-          nodes: nodesRef.current.map((n) => ({
-            id: n.id,
-            type: n.data.nodeType.toUpperCase(),
-            name: n.data.label,
-            position: n.position,
-            parameters: n.data.parameters as Record<string, unknown>,
-          })),
-          edges: edges.map((e) => ({
-            id: e.id,
-            source: e.source,
-            target: e.target,
-            probability: 1.0,
-          })),
-        },
+        model: buildProcessModelExport(nodesRef.current, edges),
         maxTime: horizonTime,
         seed: seed,
       };
@@ -893,6 +935,119 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setEdges([]);
   }, [renameSchema]);
 
+  const exportModelJson = useCallback(() => {
+    const modelName = schemaNames[activePreset] || DEFAULT_SCHEMA_NAMES[activePreset];
+    const exported = buildProcessModelExport(nodesRef.current, edgesRef.current, modelName);
+    downloadJsonFile(`schemat_des_${Date.now()}.json`, exported);
+  }, [activePreset, schemaNames]);
+
+  const importModelJson = useCallback(async (file: File) => {
+    try {
+      const rawText = await file.text();
+      const parsed = JSON.parse(rawText) as Record<string, unknown>;
+      const rawModel = (
+        parsed?.model && typeof parsed.model === 'object' ? parsed.model : parsed
+      ) as Record<string, unknown>;
+
+      if (!Array.isArray(rawModel?.nodes) || !Array.isArray(rawModel?.edges)) {
+        throw new Error('Plik JSON musi zawierać tablice "nodes" oraz "edges" (format ProcessModelDto).');
+      }
+      if (rawModel.nodes.length === 0) {
+        throw new Error('Importowany schemat musi zawierać co najmniej jeden węzeł.');
+      }
+
+      const typeCounts: Record<NodeType, number> = {
+        source: 0,
+        queue: 0,
+        server: 0,
+        router: 0,
+        sink: 0,
+      };
+
+      const importedNodes: Node<ProcessNodeData>[] = rawModel.nodes.map((entry, idx) => {
+        if (!entry || typeof entry !== 'object') {
+          throw new Error(`Nieprawidłowy obiekt węzła na pozycji ${idx}.`);
+        }
+        const raw = entry as Record<string, unknown>;
+        const dataObj = (raw.data && typeof raw.data === 'object' ? raw.data : null) as Record<string, unknown> | null;
+        const rawType = String(dataObj?.nodeType ?? raw.type ?? '').toLowerCase() as NodeType;
+        if (!VALID_NODE_TYPES.has(rawType)) {
+          throw new Error(`Nieobsługiwany typ węzła "${String(raw.type ?? '')}".`);
+        }
+
+        typeCounts[rawType] += 1;
+        const nodeId = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : `${rawType}-${idx + 1}`;
+        const label =
+          typeof raw.name === 'string' && raw.name.trim()
+            ? raw.name
+            : typeof dataObj?.label === 'string' && dataObj.label.trim()
+            ? dataObj.label
+            : `${NODE_SYMBOL_PREFIX[rawType]}${typeCounts[rawType]}`;
+        const formalSymbol =
+          typeof dataObj?.formalSymbol === 'string' && dataObj.formalSymbol.trim()
+            ? dataObj.formalSymbol
+            : `${NODE_SYMBOL_PREFIX[rawType]}${typeCounts[rawType]}`;
+
+        const posObj = (raw.position && typeof raw.position === 'object' ? raw.position : null) as Record<string, unknown> | null;
+        const posX = typeof posObj?.x === 'number' && Number.isFinite(posObj.x) ? posObj.x : 120 + idx * 240;
+        const posY = typeof posObj?.y === 'number' && Number.isFinite(posObj.y) ? posObj.y : 200;
+
+        const params = normalizeImportedParameters(dataObj?.parameters ?? raw.parameters);
+
+        return {
+          id: nodeId,
+          type: rawType,
+          position: { x: posX, y: posY },
+          data: clearNodeSimulationData({
+            label,
+            formalSymbol,
+            nodeType: rawType,
+            parameters: params,
+          }),
+        };
+      });
+
+      const nodeIds = new Set(importedNodes.map((n) => n.id));
+      const importedEdges: Edge[] = rawModel.edges
+        .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === 'object'))
+        .filter((e) => nodeIds.has(String(e.source ?? '')) && nodeIds.has(String(e.target ?? '')))
+        .map((e, idx) => ({
+          id: typeof e.id === 'string' && e.id.trim() ? e.id : `e-imp-${idx + 1}`,
+          source: String(e.source),
+          target: String(e.target),
+          animated: true,
+        }));
+
+      const importedName = typeof rawModel.name === 'string' && rawModel.name.trim()
+        ? rawModel.name.trim()
+        : file.name.replace(/\.json$/i, '') || DEFAULT_SCHEMA_NAMES.empty;
+
+      const snapshot = sanitizeSchemaForSave(importedNodes, importedEdges);
+      customSchemaRef.current = snapshot;
+      try {
+        localStorage.setItem(CUSTOM_SCHEMA_STORAGE_KEY, JSON.stringify(snapshot));
+      } catch {
+        // Ignore storage quota errors
+      }
+
+      syncNodeCounterFromNodes(importedNodes);
+      renameSchema('empty', importedName);
+      setActivePreset('empty');
+      setPresetLoadCount((c) => c + 1);
+      setSelectedNode(null);
+      setSimulationResult(null);
+      setFrames([]);
+      setCurrentFrame(null);
+      setPlaybackState('stopped');
+      setCurrentStepIndex(0);
+      setNodes(importedNodes);
+      setEdges(importedEdges);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      alert('Błąd importu pliku JSON: ' + msg);
+    }
+  }, [renameSchema, syncNodeCounterFromNodes]);
+
   const generateLatexTable = useCallback((): string => {
     if (!simulationResult) return '% [Wskazówka] Uruchom symulację, aby wygenerować tabelę LaTeX.';
 
@@ -936,6 +1091,25 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     table += `\\end{table}\n`;
     return table;
   }, [simulationResult, nodes]);
+
+  const exportResultsJson = useCallback(() => {
+    if (!simulationResult) {
+      alert('Brak wyników symulacji do eksportu. Uruchom najpierw symulację.');
+      return;
+    }
+    const modelName = schemaNames[activePreset] || DEFAULT_SCHEMA_NAMES[activePreset];
+    const exportPayload = {
+      exportedAt: new Date().toISOString(),
+      schemaName: modelName,
+      mode,
+      horizonTime,
+      seed,
+      model: buildProcessModelExport(nodesRef.current, edgesRef.current, modelName),
+      result: simulationResult,
+      ...(frames.length > 0 ? { traceFrames: frames } : {}),
+    };
+    downloadJsonFile(`wyniki_symulacji_des_${Date.now()}.json`, exportPayload);
+  }, [simulationResult, schemaNames, activePreset, mode, horizonTime, seed, frames]);
 
   const exportTraceCsv = useCallback(() => {
     if (frames.length === 0) {
@@ -986,7 +1160,10 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         renameSchema,
         loadPreset,
         createNewSchema,
+        exportModelJson,
+        importModelJson,
         generateLatexTable,
+        exportResultsJson,
         exportTraceCsv,
 
         mode,

@@ -100,11 +100,12 @@ public class ProcessModelCompiler {
                 yield new ConstantDistribution(val);
             }
             case "EXPONENTIAL" -> {
-                double mean = parseDouble(map.get("mean"), 2.0);
-                if (map.containsKey("rate")) {
-                    double rate = parseDouble(map.get("rate"), 0.5);
+                Object rawRate = map.get("rate") != null ? map.get("rate") : map.get("lambda");
+                if (rawRate != null) {
+                    double rate = parseDouble(rawRate, 0.5);
                     yield ExponentialDistribution.ofRate(rate, random);
                 }
+                double mean = parseDouble(map.get("mean"), 2.0);
                 yield new ExponentialDistribution(mean, random);
             }
             case "ERLANG" -> {

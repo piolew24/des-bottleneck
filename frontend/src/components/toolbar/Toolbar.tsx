@@ -1,5 +1,5 @@
 // Szkielet komponentu wygenerowany przy wsparciu Gemini / Google Antigravity.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Play,
   Pause,
@@ -12,6 +12,8 @@ import {
   Hash,
   Network,
   FilePlus2,
+  Download,
+  Upload,
   Pencil,
   Check,
   X,
@@ -92,6 +94,8 @@ export const Toolbar: React.FC = () => {
     renameSchema,
     loadPreset,
     createNewSchema,
+    exportModelJson,
+    importModelJson,
     mode,
     setMode,
     playbackState,
@@ -102,6 +106,7 @@ export const Toolbar: React.FC = () => {
 
   const [isRenamingSchema, setIsRenamingSchema] = useState(false);
   const [schemaNameDraft, setSchemaNameDraft] = useState('');
+  const jsonFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const handleAdd = (type: NodeType) => {
     addNode(type);
@@ -270,6 +275,51 @@ export const Toolbar: React.FC = () => {
           <FilePlus2 size={14} className={isLight ? 'text-blue-700' : 'text-blue-400'} />
           <span>Nowy schemat</span>
         </button>
+
+        {/* JSON Schema Export / Import */}
+        <div className="flex items-center space-x-1">
+          <button
+            type="button"
+            onClick={exportModelJson}
+            className={`px-2 py-1 rounded-md border text-xs font-medium flex items-center space-x-1 transition active:scale-95 ${
+              isLight
+                ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+            }`}
+            title="Eksportuj aktualny schemat grafu procesu do pliku JSON"
+          >
+            <Download size={13} className={isLight ? 'text-blue-700' : 'text-blue-400'} />
+            <span>Eksport JSON</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => jsonFileInputRef.current?.click()}
+            className={`px-2 py-1 rounded-md border text-xs font-medium flex items-center space-x-1 transition active:scale-95 ${
+              isLight
+                ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+            }`}
+            title="Importuj schemat grafu procesu z pliku JSON"
+          >
+            <Upload size={13} className={isLight ? 'text-emerald-700' : 'text-emerald-400'} />
+            <span>Import JSON</span>
+          </button>
+
+          <input
+            ref={jsonFileInputRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                void importModelJson(file);
+              }
+              e.target.value = '';
+            }}
+          />
+        </div>
 
         {/* Preset Selector & Rename */}
         <div className="flex items-center space-x-1 text-xs">
